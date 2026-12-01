@@ -1,0 +1,6 @@
+Customer KYC Note:
+Aadhaar: 2345 6789 0123
+PAN: ABCPE1234F
+Email: demo.user@example.org
+Phone: +91 98765 43210
+AWS Key: AKIAIOSFODNN7EXAMPLE

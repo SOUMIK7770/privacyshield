@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PrivacyShield Browser Benchmark</title>
+    <style>
+      body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; padding: 20px; max-width: 680px; margin: auto; }
+      button { background: #38bdf8; color: #0f172a; border: none; border-radius: 8px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
+      pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 12px; overflow-x: auto; font-size: 12px; }
+    </style>
+  </head>
+  <body>
+    <h1>PrivacyShield Device &amp; Image Benchmark</h1>
+    <p>Run this page via Vite on phones or slim laptops and paste the output into <code>eval/RESULTS.md</code>.</p>
+    <button type="button" id="run-bench">Run Benchmark</button>
+    <pre id="output">Click "Run Benchmark" to start...</pre>
+    <script type="module">
+      import { detectTier, redactImage, runMicroBenchmark, scan } from '../packages/core/src/index.ts';
+
+      document.getElementById('run-bench').addEventListener('click', async () => {
+        const out = document.getElementById('output');
+        const nav = navigator;
+        const benchMs = runMicroBenchmark(45);
+        const tier = detectTier({
+          hardwareConcurrency: nav.hardwareConcurrency,
+          deviceMemory: nav.deviceMemory,
+          hasWebGPU: 'gpu' in nav,
+          saveData: nav.connection?.saveData,
+        }, benchMs);
+
+        const chunk = 'PAN ABCPE1234F email user@example.org key AKIAIOSFODNN7EXAMPLE. ';
+        const text100k = chunk.repeat(Math.ceil(102400 / chunk.length));
+        const t0 = performance.now();
+        scan(text100k);
+        const scan100kMs = (performance.now() - t0).toFixed(2);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = 800;
+        canvas.height = 500;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, 800, 500);
+        const bitmap = await createImageBitmap(canvas);
+        const adapter = {
+          width: 800,
+          height: 500,
+          drawImage: (s, x, y, w, h) => ctx.drawImage(s, x, y, w, h),
+          getImageData: (x, y, w, h) => ctx.getImageData(x, y, w, h),
+          putImageData: (d, x, y) => ctx.putImageData(d, x, y),
+          fillRect: (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); },
+          toBlob: (t) => new Promise((r) => canvas.toBlob(r, t)),
+        };
+
+        const i0 = performance.now();
+        await redactImage(bitmap, adapter, { tier: tier.tier });
+        const imgMs = (performance.now() - i0).toFixed(2);
+
+        out.textContent = JSON.stringify({
+          userAgent: nav.userAgent,
+          cores: nav.hardwareConcurrency,
+          memoryGB: nav.deviceMemory,
+          hasWebGPU: 'gpu' in nav,
+          microBenchMs: benchMs,
+          detectedTier: tier,
+          scan100KBMs: Number(scan100kMs),
+          imagePipelineMs: Number(imgMs),
+        }, null, 2);
+      });
+    </script>
+  </body>
+</html>

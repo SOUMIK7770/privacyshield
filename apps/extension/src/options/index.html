@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PrivacyShield Options</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        margin: 0;
+        padding: 24px;
+        background: #0f172a;
+        color: #f8fafc;
+        max-width: 680px;
+      }
+      h1 { font-size: 20px; margin: 0 0 16px; }
+      h2 { font-size: 15px; margin: 20px 0 8px; color: #38bdf8; }
+      .card {
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 10px;
+        padding: 14px;
+        margin-bottom: 14px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 8px;
+      }
+      label.toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+      select, input[type="range"] { margin-left: 8px; }
+      .saved { font-size: 12px; color: #22c55e; margin-top: 8px; min-height: 16px; }
+      ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: #cbd5e1; }
+    </style>
+  </head>
+  <body>
+    <h1>PrivacyShield Settings</h1>
+
+    <div class="card">
+      <h2>Masking &amp; Threshold</h2>
+      <div style="margin-bottom:10px;">
+        <label>Default mask style:
+          <select id="mask-style">
+            <option value="partial">Partial (XXXX XXXX 1234)</option>
+            <option value="full">Full ([AADHAAR])</option>
+            <option value="token">Token ([AADHAAR_1])</option>
+          </select>
+        </label>
+      </div>
+      <div>
+        <label>Confidence threshold: <strong id="threshold-val">0.50</strong>
+          <input type="range" id="threshold" min="0.1" max="0.95" step="0.05" value="0.5" />
+        </label>
+      </div>
+      <div class="saved" id="saved-msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Enabled Entity Detectors</h2>
+      <div class="grid" id="entity-grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>Network Firewall &amp; AI Domains (one per line)</h2>
+      <textarea id="ai-domains" rows="5" style="width:100%;background:#0f172a;color:#f8fafc;border:1px solid #334155;border-radius:6px;padding:8px;font-family:monospace;font-size:12px;"></textarea>
+      <label class="toggle" style="margin-top:10px;">
+        <input type="checkbox" id="diagnostics-toggle" />
+        Dev-only Diagnostics (metadata only: selector, length, path, errors — never text)
+      </label>
+    </div>
+
+    <div class="card">
+      <h2>Supported Sites</h2>
+      <ul id="sites-list"></ul>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

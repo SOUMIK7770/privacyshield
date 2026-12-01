@@ -1,0 +1,114 @@
+Ran check Playwright Chromium cache
+Ran measure extension dist size in MB
+Ran run all workspace tests
+Ran run lint and URL audit
+Checked task Install Playwright and Chromium
+Edited fetch-models.mjs
+Ran check Playwright browser folder
+Ran re-run ESLint
+Ran check Playwright download progress in MB
+Ran check extracted Playwright browser directories
+Checked task Install Playwright and Chromium
+Ran check chrome.exe presence
+Ran build and run headed Playwright E2E test · Exited with code 1
+
+Running `npm run build` and the headed Playwright E2E test (`apps/extension/e2e/extension.e2e.mjs`) now; waiting for it to finish.
+
+Analyzed ui.ts:L310-349
+Edited extension.e2e.mjs
+Edited ui.ts
+Edited extension.e2e.mjs
+Ran rebuild extension and run Playwright E2E test · Exited with code 1
+
+Rebuilt `apps/extension` with `sendBtn.focus()` on modal open and updated `extension.e2e.mjs`; waiting for the headed Playwright E2E run to complete.
+
+Edited extension.e2e.mjs
+Edited extension.e2e.mjs
+Ran run headed Playwright E2E test
+Edited vite.config.ts
+Edited vite.config.ts
+Ran rebuild and measure reduced dist size
+Ran run all unit & integration tests
+Ran run lint and URL audit
+Ran run headed Playwright E2E test
+
+All 6 steps are complete and verified.
+
+### Step 1 — Missing Models Bundled & Verified
+- Created [fetch-models.mjs](file:///c:/Users/iamso/Desktop/genai/scripts/fetch-models.mjs) and ran `node scripts/fetch-models.mjs` (dev-time only):
+  - `packages/core/models/blaze_face_short_range.tflite`: **224.4 KB**, SHA-256 `b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f`
+  - `packages/core/models/tesseract/eng.traineddata`: **4016.7 KB**, SHA-256 `7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b`
+- Updated [apps/extension/vite.config.ts](file:///c:/Users/iamso/Desktop/genai/apps/extension/vite.config.ts) and [apps/pwa/vite.config.ts](file:///c:/Users/iamso/Desktop/genai/apps/pwa/vite.config.ts) to copy both into `dist/models/` (auto-included in `apps/pwa/dist/precache-manifest.json`).
+- Updated [manifest.json](file:///c:/Users/iamso/Desktop/genai/apps/extension/manifest.json) to expose `models/*` and `models/**/*` in `web_accessible_resources`.
+- Updated [adapters.ts](file:///c:/Users/iamso/Desktop/genai/apps/extension/src/image/adapters.ts) and [image.worker.ts](file:///c:/Users/iamso/Desktop/genai/apps/pwa/src/workers/image.worker.ts) to pass `gzip: false` (plus `cacheMethod: 'none'` and local `langPath`).
+- Updated [build-check.test.ts](file:///c:/Users/iamso/Desktop/genai/packages/core/tests/build-check.test.ts) (`4 passed`) to fail if either model file is missing from `extension/dist` or `pwa/dist`, or absent from `precache-manifest.json` / `web_accessible_resources`.
+- Updated [architecture.md](file:///c:/Users/iamso/Desktop/genai/docs/architecture.md) with model sizes and `Apache-2.0` licenses.
+
+---
+
+### Step 2 — Image Redaction, Scale Fix, Real OCR Model & EXIF
+- **Fixed coordinate scale bug** in [pipeline.ts](file:///c:/Users/iamso/Desktop/genai/packages/core/src/image/pipeline.ts): scaled `faceBoxes` and `textBoxes` by `scale` before `detectCardRegions` and `applyRedactFill`.
+- **Fixed silent Tesseract.js v7 bug** in [adapters.ts](file:///c:/Users/iamso/Desktop/genai/apps/extension/src/image/adapters.ts#L133) and [image.worker.ts](file:///c:/Users/iamso/Desktop/genai/apps/pwa/src/workers/image.worker.ts#L100): `worker.recognize(..., {}, { blocks: true })` is required in `tesseract.js` v7, otherwise `result.data.blocks` is `null` and 0 OCR lines are returned.
+- **Verified with real `eng.traineddata`** in [image-pixels.test.ts](file:///c:/Users/iamso/Desktop/genai/packages/core/tests/image-pixels.test.ts) (`4 passed`):
+  - Scaled `3200x2400 -> 1600x1200` face box lands at `(400, 300)` instead of `(800, 600)`.
+  - Real `tesseract.js` + local `eng.traineddata` OCRs `"PAN ABCPE2224F"` from a PNG buffer, `redactImage` solid-fills the detected `PAN` box to `#1e1e1e`, and output PNG bytes contain no `Exif\0\0` metadata.
+- **Demo ID real-face support**: updated [generate-assets.ts](file:///c:/Users/iamso/Desktop/genai/demo/generate-assets.ts) to embed `demo/assets/face-photo.jpg` (or `.png`) if present, falling back to the placeholder silhouette when absent. OCR redaction of the synthetic Aadhaar/PAN works independently of whether a face photo is placed.
+
+---
+
+### Step 3 — Safety Checks (`PASS` with Evidence & Regression Tests)
+| Check | Verdict | Evidence / Fix |
+|---|---|---|
+| Prompt box: never sends while scan pending / modal open | **PASS** | Added `isScanning` guard in [content/index.ts](file:///c:/Users/iamso/Desktop/genai/apps/extension/src/content/index.ts); verified 3 rapid Enter presses during a pending scan call `SCAN_TEXT` once and prevent bubble submit ([safety.test.ts](file:///c:/Users/iamso/Desktop/genai/apps/extension/tests/safety.test.ts)) |
+| Dashboard `unmaskedPiiSent` computed from real audit | **PASS** | Computed in [injected.ts](file:///c:/Users/iamso/Desktop/genai/apps/extension/src/network/injected.ts#L113) (`!applyMask ? walked.totalMasked + walked.imagesRedacted : 0`) and accumulated in [background/index.ts](file:///c:/Users/iamso/Desktop/genai/apps/extension/src/background/index.ts#L53) |
+| Network wrapper handles `string`, `JSON`, `FormData`, `URLSearchParams`, `Blob`, `Request` + fail-open | **PASS** | Added `Blob` (text/JSON/form + `image/*`) and `Request` handling in [injected.ts](file:///c:/Users/iamso/Desktop/genai/apps/extension/src/network/injected.ts#L133-L220); tested all 6 cases + bridge-error fail-open in [safety.test.ts](file:///c:/Users/iamso/Desktop/genai/apps/extension/tests/safety.test.ts) |
+| `postMessage` nonce rejects spoofed messages | **PASS** | Verified in [safety.test.ts](file:///c:/Users/iamso/Desktop/genai/apps/extension/tests/safety.test.ts) against [firewallBridge.ts](file:///c:/Users/iamso/Desktop/genai/apps/extension/src/content/firewallBridge.ts#L52-L55) |
+
+---
+
+### Step 4 — Headed Browser End-to-End (Playwright)
+- Installed `playwright` (`devDependencies`) + Chromium (`npx playwright install chromium`).
+- Added `sendBtn.focus()` on modal open in [ui.ts](file:///c:/Users/iamso/Desktop/genai/apps/extension/src/content/ui.ts#L348) and updated [extension.e2e.mjs](file:///c:/Users/iamso/Desktop/genai/apps/extension/e2e/extension.e2e.mjs) to wait for `#privacyshield-badge-host` (`state: 'attached'`) and upload a synthetic PNG for `createImageBitmap` compatibility in the Service Worker.
+- Ran `npm run test:e2e --workspace=apps/extension` (headed Chromium with extension loaded):
+  `E2E PASSED: Extension modal, network firewall, dashboard, and image upload verified.`
+
+---
+
+### Step 5 — Docs Honesty
+- Updated [README.md](file:///c:/Users/iamso/Desktop/genai/README.md), [RESULTS.md](file:///c:/Users/iamso/Desktop/genai/eval/RESULTS.md), and [demo-script.md](file:///c:/Users/iamso/Desktop/genai/docs/demo-script.md) to label the `1.0000` Precision/Recall as measured on **our 2,200-sample synthetic test set**, clarify Node timings were measured via `node eval/bench.ts` while physical phone/browser timings are pending, and reflect the `demo/assets/face-photo.jpg` option.
+
+---
+
+### Step 6 — Optional WASM Size Cut
+- Filtered MediaPipe WASM in [apps/extension/vite.config.ts](file:///c:/Users/iamso/Desktop/genai/apps/extension/vite.config.ts) and [apps/pwa/vite.config.ts](file:///c:/Users/iamso/Desktop/genai/apps/pwa/vite.config.ts) to bundle only `vision_wasm_module_internal.*` (the ES-module WASM used by MV3 module SW and Vite ES workers), removing `vision_wasm_internal.*`.
+- `apps/extension/dist` size: **46.16 MB → 31.85 MB** (**−14.31 MB**), with all 72 unit/integration tests and headed Chromium E2E passing afterward.
+
+---
+
+### Final Test & Check Summary (After Last Edit)
+| Command | Result |
+|---|---|
+| `npm run build` | **PASS** (all 3 workspaces) |
+| `npm test` | **PASS** — **72 / 72** (`@privacyshield/core`: 59 passed across 16 files; `@privacyshield/extension`: 13 passed across 4 files) |
+| `npm run lint` | **PASS** (0 errors, 0 warnings) |
+| `node scripts/audit-urls.mjs` | **PASS** (0 blocked CDN/model/analytics URLs) |
+| `npm run test:e2e --workspace=apps/extension` | **PASS** (headed Chromium E2E) |
+
+### Updated Go / No-Go Checklist
+| Item | Status |
+|---|---|
+| Build, lint, 72 unit/integration tests | **GO (PASS)** |
+| Local models (`blaze_face_short_range.tflite` + `eng.traineddata`) bundled & verified | **GO (PASS)** |
+| Headed Chromium MV3 extension E2E | **GO (PASS)** |
+| URL audit & zero raw PII in logs/audit | **GO (PASS)** |
+| Image coordinate scaling, `tesseract.js` v7 `blocks: true`, EXIF stripping | **GO (PASS)** |
+
+### Files to Place Manually (Optional, for Real-Face Demo ID)
+- **None required** for the build or tests.
+- *Optional for live face-blur demo on the synthetic ID card*: place any license-free portrait at `demo/assets/face-photo.jpg` (or `demo/assets/face-photo.png`) and re-run `npx tsx demo/generate-assets.ts` (or `node --experimental-strip-types demo/generate-assets.ts`).
+
+### Rebuild & Zip Commands (Windows PowerShell)
+```powershell
+npm run build
+Compress-Archive -Path apps/extension/dist/* -DestinationPath privacyshield-extension.zip -Force
+```

@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon-192.svg" type="image/svg+xml" />
+    <title>PrivacyShield</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --border: #334155;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --ok: #22c55e;
+        --warn: #f59e0b;
+      }
+      * { box-sizing: border-box; }
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        margin: 0;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--text);
+        min-width: 320px;
+      }
+      main { max-width: 640px; margin: 0 auto; }
+      header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+      h1 { font-size: 20px; margin: 0; }
+      .sub { font-size: 12px; color: var(--muted); margin: 4px 0 12px; }
+      .tier-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        font-size: 13px;
+      }
+      .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+      .tab-btn {
+        min-height: 44px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        font-weight: 600;
+        font-size: 15px;
+        cursor: pointer;
+      }
+      .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+      .panel { display: none; }
+      .panel.active { display: block; }
+      textarea {
+        width: 100%;
+        min-height: 130px;
+        background: var(--card);
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        font-size: 15px;
+        resize: vertical;
+      }
+      .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+      select, button.action, label.file-btn {
+        min-height: 44px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        color: var(--text);
+        padding: 10px 14px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.primary, label.file-btn.primary {
+        background: var(--accent);
+        color: #0f172a;
+        border-color: var(--accent);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .box {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px;
+        margin-top: 10px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 14px;
+      }
+      mark { background: #ef4444; color: #fff; border-radius: 4px; padding: 0 3px; }
+      .warn-banner {
+        display: none;
+        background: #451a03;
+        border: 1px solid var(--warn);
+        color: #fde68a;
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 12px;
+        margin-bottom: 10px;
+      }
+      .warn-banner.visible { display: block; }
+      .slider-wrap {
+        position: relative;
+        width: 100%;
+        overflow: hidden;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        margin-top: 10px;
+        background: #020617;
+      }
+      .slider-wrap img { width: 100%; display: block; }
+      .slider-overlay {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+      }
+      progress { width: 100%; height: 12px; margin-top: 8px; }
+      .status { font-size: 13px; color: var(--ok); margin-top: 8px; min-height: 18px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>PrivacyShield <span id="core-version" style="color:var(--accent);font-size:12px;"></span></h1>
+        <span style="font-size:11px;color:var(--ok);">● Offline-Ready</span>
+      </header>
+      <p class="sub">Zero PII ever leaves your device, and you can prove it.</p>
+
+      <div class="tier-bar">
+        <div>
+          <strong>Mode:</strong> <span id="tier-reason" style="color:var(--muted);">detecting...</span>
+        </div>
+        <select id="tier-select" aria-label="Detection tier">
+          <option value="fast">Fast (Text)</option>
+          <option value="balanced">Balanced (+Faces)</option>
+          <option value="deep">Deep (+OCR)</option>
+        </select>
+      </div>
+      <div class="warn-banner" id="lowend-warn">
+        Low-end device detected: enabling Deep OCR may be slower on this device.
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" id="tab-text">Text</button>
+        <button type="button" class="tab-btn" id="tab-image">Image</button>
+      </div>
+
+      <section class="panel active" id="panel-text">
+        <textarea id="text-input" placeholder="Paste or type text with Aadhaar, PAN, email, API keys..."></textarea>
+        <div class="row">
+          <select id="mask-style" aria-label="Mask style">
+            <option value="partial">Partial</option>
+            <option value="full">Full ([TYPE])</option>
+            <option value="token">Token ([TYPE_1])</option>
+          </select>
+          <button type="button" class="action primary" id="copy-text">Copy Sanitized</button>
+          <button type="button" class="action" id="share-text">Share</button>
+        </div>
+        <div class="box" id="text-highlighted" aria-label="Highlighted findings"></div>
+        <div class="box" id="text-sanitized" aria-label="Sanitized output"></div>
+      </section>
+
+      <section class="panel" id="panel-image">
+        <div class="row">
+          <label class="file-btn primary">
+            Pick / Capture Image
+            <input type="file" id="image-input" accept="image/*" style="display:none;" />
+          </label>
+          <select id="image-fill" aria-label="Redaction fill">
+            <option value="solid">Solid Fill</option>
+            <option value="pixelate">Pixelate</option>
+            <option value="blur">Blur</option>
+          </select>
+        </div>
+        <progress id="image-progress" value="0" max="1" style="display:none;"></progress>
+        <div class="status" id="image-status"></div>
+        <div class="slider-wrap" id="compare-wrap" style="display:none;">
+          <img id="img-after" alt="Redacted image" />
+          <div class="slider-overlay" id="img-before-overlay" style="width:50%;">
+            <img id="img-before" alt="Original image" />
+          </div>
+        </div>
+        <input type="range" id="compare-slider" min="0" max="100" value="50" style="width:100%;display:none;margin-top:8px;" />
+        <div class="row" id="image-actions" style="display:none;">
+          <button type="button" class="action primary" id="download-img">Download PNG</button>
+          <button type="button" class="action" id="share-img">Share PNG</button>
+        </div>
+      </section>
+
+      <section class="box" style="margin-top:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong>Session Audit (<span id="audit-count">0</span>)</strong>
+          <button type="button" class="action" id="export-audit" style="min-height:36px;padding:6px 10px;">Export JSON</button>
+        </div>
+        <pre id="audit-preview" style="font-size:11px;color:var(--muted);overflow-x:auto;margin:8px 0 0;"></pre>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

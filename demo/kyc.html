@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FinTrust Bank — Demo KYC &amp; AI Assistant</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 0; padding: 24px; background: #0f172a; color: #f8fafc; max-width: 900px; margin-inline: auto; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+      .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; }
+      h1 { margin: 0 0 6px; font-size: 22px; }
+      h2 { margin: 0 0 10px; font-size: 16px; color: #38bdf8; }
+      label { display: block; font-size: 12px; color: #94a3b8; margin-top: 8px; }
+      input, textarea { width: 100%; box-sizing: border-box; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 6px; padding: 8px; margin-top: 4px; font-size: 13px; }
+      button { margin-top: 10px; background: #38bdf8; color: #0f172a; border: none; border-radius: 8px; padding: 10px 14px; font-weight: 600; cursor: pointer; }
+      pre { background: #020617; border: 1px solid #334155; border-radius: 8px; padding: 10px; white-space: pre-wrap; word-break: break-word; font-size: 12px; min-height: 80px; }
+      .note { font-size: 12px; color: #cbd5e1; background: #0c4a6e; padding: 10px; border-radius: 8px; margin-bottom: 16px; }
+    </style>
+  </head>
+  <body>
+    <h1>FinTrust Bank — Synthetic KYC Demo</h1>
+    <div class="note">
+      <strong>Demo instructions:</strong> All values below are synthetic test data.
+      1) Disable PrivacyShield and click <em>Send to AI Assistant</em> — raw PII leaks to the server.
+      2) Enable PrivacyShield and resend — the review modal + network firewall mask everything locally.
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Prefilled Synthetic KYC Form</h2>
+        <img src="/assets/demo-id-card.svg" alt="Synthetic ID Card" style="width:100%;border-radius:8px;border:1px solid #334155;" />
+        <label>Aadhaar (Verhoeff-valid fake) <input id="kyc-aadhaar" value="2345 6789 0124" /></label>
+        <label>PAN <input id="kyc-pan" value="ABCPE1234F" /></label>
+        <label>Card (Luhn-valid test) <input id="kyc-card" value="4111111111111111" /></label>
+        <label>Email <input id="kyc-email" value="rajesh.sharma@example.org" /></label>
+        <label>Phone <input id="kyc-phone" value="+91 98765 43210" /></label>
+        <button type="button" id="copy-kyc">Copy KYC into AI Prompt ↓</button>
+      </div>
+
+      <div class="card">
+        <h2>AI Assistant</h2>
+        <label for="ai-prompt">Prompt sent to <code>POST /v1/chat</code></label>
+        <textarea id="ai-prompt" rows="6">Verify KYC for Dr. Rajesh Sharma: Aadhaar 2345 6789 0124, PAN ABCPE1234F, email rajesh.sharma@example.org.</textarea>
+        <label for="ai-file">Upload ID screenshot (image interception test)</label>
+        <input type="file" id="ai-file" accept="image/*" />
+        <button type="submit" id="send">Send to AI Assistant</button>
+
+        <h2 style="margin-top:16px;">What the AI server received</h2>
+        <pre id="server-received">Waiting for request...</pre>
+      </div>
+    </div>
+
+    <script>
+      const promptEl = document.getElementById('ai-prompt');
+      const outEl = document.getElementById('server-received');
+
+      document.getElementById('copy-kyc').addEventListener('click', () => {
+        promptEl.value = [
+          'Aadhaar: ' + document.getElementById('kyc-aadhaar').value,
+          'PAN: ' + document.getElementById('kyc-pan').value,
+          'Card: ' + document.getElementById('kyc-card').value,
+          'Email: ' + document.getElementById('kyc-email').value,
+          'Phone: ' + document.getElementById('kyc-phone').value,
+        ].join('\n');
+      });
+
+      async function sendPrompt() {
+        const res = await fetch('/v1/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: promptEl.value }),
+        });
+        const data = await res.json();
+        outEl.textContent = data.received;
+      }
+
+      document.getElementById('send').addEventListener('click', sendPrompt);
+      promptEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          void sendPrompt();
+        }
+      });
+    </script>
+  </body>
+</html>

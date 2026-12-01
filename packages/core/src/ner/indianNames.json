@@ -1,0 +1,16 @@
+{
+  "firstNames": [
+    "Aarav", "Aditya", "Ajay", "Akash", "Amit", "Anand", "Anil", "Ananya", "Anjali", "Arjun",
+    "Arun", "Asha", "Ashok", "Deepak", "Deepika", "Dev", "Divya", "Ganesh", "Gaurav", "Geeta",
+    "Harish", "Isha", "Karan", "Kavita", "Kiran", "Krishna", "Lakshmi", "Manish", "Meera", "Mohan",
+    "Neha", "Nikhil", "Nisha", "Pooja", "Prakash", "Pranav", "Priya", "Rahul", "Rajesh", "Rakesh",
+    "Ramesh", "Rashmi", "Ravi", "Rekha", "Rohan", "Rohit", "Sachin", "Sandeep", "Sanjay", "Seema",
+    "Shreya", "Siddharth", "Sneha", "Suresh", "Swati", "Varun", "Vijay", "Vikram", "Vinod", "Vivek"
+  ],
+  "lastNames": [
+    "Agarwal", "Bhat", "Bhattacharya", "Chatterjee", "Chauhan", "Desai", "Deshmukh", "Gupta",
+    "Iyer", "Jain", "Joshi", "Kapoor", "Kulkarni", "Kumar", "Malhotra", "Mehta", "Mishra",
+    "Mukherjee", "Nair", "Patel", "Patil", "Rao", "Reddy", "Saxena", "Sen", "Sharma", "Singh",
+    "Sinha", "Subramanian", "Tiwari", "Verma", "Yadav"
+  ]
+}
